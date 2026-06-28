@@ -1,0 +1,508 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: item-service
+  namespace: leyou
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: item-service
+  template:
+    metadata:
+      labels:
+        app: item-service
+    spec:
+      containers:
+        - name: item-service
+          image: leyou/ly-item:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8081
+          envFrom:
+            - configMapRef:
+                name: leyou-config
+          env:
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:mysql://mysql:3306/leyou?serverTimezone=UTC&characterEncoding=utf8&useUnicode=true&useSSL=false
+            - name: SPRING_DATASOURCE_USERNAME
+              value: root
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: leyou-secret
+                  key: mysql-root-password
+            - name: SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR
+              valueFrom:
+                configMapKeyRef:
+                  name: leyou-config
+                  key: NACOS_ADDR
+            - name: SPRING_RABBITMQ_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: leyou-config
+                  key: RABBITMQ_HOST
+            - name: SPRING_RABBITMQ_VIRTUAL_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: leyou-config
+                  key: RABBITMQ_VHOST
+            - name: SPRING_RABBITMQ_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: leyou-secret
+                  key: rabbitmq-username
+            - name: SPRING_RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: leyou-secret
+                  key: rabbitmq-password
+            - name: LY_JWT_PUBKEYPATH
+              value: /var/leyou/rsa/rsa-key.pub
+          volumeMounts:
+            - name: rsa
+              mountPath: /var/leyou/rsa
+              readOnly: true
+      volumes:
+        - name: rsa
+          secret:
+            secretName: leyou-secret
+            items:
+              - key: rsa-key.pub
+                path: rsa-key.pub
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: item-service
+  namespace: leyou
+spec:
+  selector:
+    app: item-service
+  ports:
+    - port: 8081
+      targetPort: 8081
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-service
+  namespace: leyou
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: user-service
+  template:
+    metadata:
+      labels:
+        app: user-service
+    spec:
+      containers:
+        - name: user-service
+          image: leyou/ly-user:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8086
+          env:
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:mysql://mysql:3306/leyou?serverTimezone=UTC&characterEncoding=utf8&useUnicode=true&useSSL=false
+            - name: SPRING_DATASOURCE_USERNAME
+              value: root
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: leyou-secret
+                  key: mysql-root-password
+            - name: SPRING_REDIS_HOST
+              value: redis
+            - name: SPRING_RABBITMQ_HOST
+              value: rabbitmq
+            - name: SPRING_RABBITMQ_VIRTUAL_HOST
+              value: /leyou142
+            - name: SPRING_RABBITMQ_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: leyou-secret
+                  key: rabbitmq-username
+            - name: SPRING_RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: leyou-secret
+                  key: rabbitmq-password
+            - name: SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR
+              value: nacos:8848
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-service
+  namespace: leyou
+spec:
+  selector:
+    app: user-service
+  ports:
+    - port: 8086
+      targetPort: 8086
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth-service
+  namespace: leyou
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: auth-service
+  template:
+    metadata:
+      labels:
+        app: auth-service
+    spec:
+      containers:
+        - name: auth-service
+          image: leyou/ly-auth:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8087
+          env:
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:mysql://mysql:3306/leyou?serverTimezone=UTC&characterEncoding=utf8&useUnicode=true&useSSL=false
+            - name: SPRING_DATASOURCE_USERNAME
+              value: root
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: leyou-secret
+                  key: mysql-root-password
+            - name: SPRING_REDIS_HOST
+              value: redis
+            - name: SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR
+              value: nacos:8848
+            - name: LY_JWT_PUBKEYPATH
+              value: /var/leyou/rsa/rsa-key.pub
+            - name: LY_JWT_PRIKEYPATH
+              value: /var/leyou/rsa/rsa-key
+            - name: LY_JWT_COOKIE_COOKIEDOMAIN
+              value: ""
+          volumeMounts:
+            - name: rsa
+              mountPath: /var/leyou/rsa
+              readOnly: true
+      volumes:
+        - name: rsa
+          secret:
+            secretName: leyou-secret
+            items:
+              - key: rsa-key
+                path: rsa-key
+              - key: rsa-key.pub
+                path: rsa-key.pub
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth-service
+  namespace: leyou
+spec:
+  selector:
+    app: auth-service
+  ports:
+    - port: 8087
+      targetPort: 8087
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cart-service
+  namespace: leyou
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cart-service
+  template:
+    metadata:
+      labels:
+        app: cart-service
+    spec:
+      containers:
+        - name: cart-service
+          image: leyou/ly-cart:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8088
+          env:
+            - name: SPRING_REDIS_HOST
+              value: redis
+            - name: SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR
+              value: nacos:8848
+            - name: LY_JWT_PUBKEYPATH
+              value: /var/leyou/rsa/rsa-key.pub
+          volumeMounts:
+            - name: rsa
+              mountPath: /var/leyou/rsa
+              readOnly: true
+      volumes:
+        - name: rsa
+          secret:
+            secretName: leyou-secret
+            items:
+              - key: rsa-key.pub
+                path: rsa-key.pub
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cart-service
+  namespace: leyou
+spec:
+  selector:
+    app: cart-service
+  ports:
+    - port: 8088
+      targetPort: 8088
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-service
+  namespace: leyou
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: order-service
+  template:
+    metadata:
+      labels:
+        app: order-service
+    spec:
+      containers:
+        - name: order-service
+          image: leyou/ly-order:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8089
+          env:
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:mysql://mysql:3306/leyou?serverTimezone=UTC&characterEncoding=utf8&useUnicode=true&useSSL=false
+            - name: SPRING_DATASOURCE_USERNAME
+              value: root
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: leyou-secret
+                  key: mysql-root-password
+            - name: SPRING_REDIS_HOST
+              value: redis
+            - name: SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR
+              value: nacos:8848
+            - name: LY_JWT_PUBKEYPATH
+              value: /var/leyou/rsa/rsa-key.pub
+          volumeMounts:
+            - name: rsa
+              mountPath: /var/leyou/rsa
+              readOnly: true
+      volumes:
+        - name: rsa
+          secret:
+            secretName: leyou-secret
+            items:
+              - key: rsa-key.pub
+                path: rsa-key.pub
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: order-service
+  namespace: leyou
+spec:
+  selector:
+    app: order-service
+  ports:
+    - port: 8089
+      targetPort: 8089
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: search-service
+  namespace: leyou
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: search-service
+  template:
+    metadata:
+      labels:
+        app: search-service
+    spec:
+      containers:
+        - name: search-service
+          image: leyou/ly-search:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8083
+          env:
+            - name: SPRING_DATA_ELASTICSEARCH_CLUSTER_NODES
+              value: elasticsearch:9300
+            - name: SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR
+              value: nacos:8848
+            - name: SPRING_RABBITMQ_HOST
+              value: rabbitmq
+            - name: SPRING_RABBITMQ_VIRTUAL_HOST
+              value: /leyou142
+            - name: SPRING_RABBITMQ_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: leyou-secret
+                  key: rabbitmq-username
+            - name: SPRING_RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: leyou-secret
+                  key: rabbitmq-password
+            - name: LY_JWT_PUBKEYPATH
+              value: /var/leyou/rsa/rsa-key.pub
+          volumeMounts:
+            - name: rsa
+              mountPath: /var/leyou/rsa
+              readOnly: true
+      volumes:
+        - name: rsa
+          secret:
+            secretName: leyou-secret
+            items:
+              - key: rsa-key.pub
+                path: rsa-key.pub
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: search-service
+  namespace: leyou
+spec:
+  selector:
+    app: search-service
+  ports:
+    - port: 8083
+      targetPort: 8083
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: page-service
+  namespace: leyou
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: page-service
+  template:
+    metadata:
+      labels:
+        app: page-service
+    spec:
+      containers:
+        - name: page-service
+          image: leyou/ly-page:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8084
+          env:
+            - name: SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR
+              value: nacos:8848
+            - name: SPRING_RABBITMQ_HOST
+              value: rabbitmq
+            - name: SPRING_RABBITMQ_VIRTUAL_HOST
+              value: /leyou142
+            - name: SPRING_RABBITMQ_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: leyou-secret
+                  key: rabbitmq-username
+            - name: SPRING_RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: leyou-secret
+                  key: rabbitmq-password
+            - name: LY_JWT_PUBKEYPATH
+              value: /var/leyou/rsa/rsa-key.pub
+          volumeMounts:
+            - name: rsa
+              mountPath: /var/leyou/rsa
+              readOnly: true
+      volumes:
+        - name: rsa
+          secret:
+            secretName: leyou-secret
+            items:
+              - key: rsa-key.pub
+                path: rsa-key.pub
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: page-service
+  namespace: leyou
+spec:
+  selector:
+    app: page-service
+  ports:
+    - port: 8084
+      targetPort: 8084
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-gateway
+  namespace: leyou
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api-gateway
+  template:
+    metadata:
+      labels:
+        app: api-gateway
+    spec:
+      containers:
+        - name: api-gateway
+          image: leyou/ly-gateway:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 10010
+          env:
+            - name: SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR
+              value: nacos:8848
+            - name: LY_JWT_PUBKEYPATH
+              value: /var/leyou/rsa/rsa-key.pub
+          volumeMounts:
+            - name: rsa
+              mountPath: /var/leyou/rsa
+              readOnly: true
+      volumes:
+        - name: rsa
+          secret:
+            secretName: leyou-secret
+            items:
+              - key: rsa-key.pub
+                path: rsa-key.pub
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway
+  namespace: leyou
+spec:
+  type: NodePort
+  selector:
+    app: api-gateway
+  ports:
+    - port: 10010
+      targetPort: 10010
+      nodePort: 30010

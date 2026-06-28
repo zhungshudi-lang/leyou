@@ -1,0 +1,22 @@
+server:
+  port: 8085
+spring:
+  application:
+    name: sms-service
+  rabbitmq:
+    host: 127.0.0.1
+    username: ${RABBITMQ_USERNAME:leyou142}
+    password: ${RABBITMQ_PASSWORD:leyou}
+    virtual-host: /leyou142
+
+ly:
+  sms:
+    accessKeyID: ${ALIYUN_ACCESS_KEY_ID:} # 你自己的accessKeyId
+    accessKeySecret: ${ALIYUN_ACCESS_KEY_SECRET:} # 你自己的AccessKeySecret
+    signName: leyou商城 # 签名名称
+    verifyCodeTemplate: SMS_201716517 # 模板名称
+    domain: dysmsapi.aliyuncs.com # 域名
+    action: SendSMS # API类型，发送短信
+    version: 2017-05-25 # API版本，固定值
+    regionID: cn-hangzhou # 区域id
+    code: code # 短信模板中验证码的占位符

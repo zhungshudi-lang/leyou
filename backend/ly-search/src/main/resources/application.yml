@@ -1,0 +1,28 @@
+server:
+  port: 8083
+spring:
+  application:
+    name: search-service
+  data:
+    elasticsearch:
+      cluster-name: elasticsearch
+      cluster-nodes: 127.0.0.1:9300
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+  rabbitmq:
+    host: 127.0.0.1
+    port: 5672
+    virtual-host: /leyou142
+    username: leyou142
+    password: leyou
+
+ly:
+  jwt:
+    pubKeyPath: /Users/shudizhung/学习资料/乐优商城预习资料/day18、分布式锁/01.代码/leyou/.runtime/rsa-key/rsa-key.pub # 公钥地址
+    cookie:
+      cookieName: LY_TOKEN # cookie名称
+    app:
+      serviceName: search-service
+      secret: search-service

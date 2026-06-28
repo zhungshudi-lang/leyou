@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.leyou.auth.mapper.ApplicationInfoMapper">
+
+    <select id="findTargetList" parameterType="string" resultType="string">
+        SELECT
+           service_name
+        FROM
+          tb_application
+         WHERE id
+          IN (
+        SELECT
+          app_pri.`target_id`
+        FROM
+         tb_application app,
+          tb_application_privilege app_pri
+          WHERE app.id = app_pri.`service_id`
+          AND app.`service_name` = #{serviceName}
+          )
+    </select>
+
+</mapper>

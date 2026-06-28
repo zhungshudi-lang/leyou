@@ -1,0 +1,33 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: leyou-config
+  namespace: leyou
+data:
+  NACOS_ADDR: nacos:8848
+  MYSQL_HOST: mysql
+  MYSQL_PORT: "3306"
+  MYSQL_DATABASE: leyou
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_PORT: "5672"
+  RABBITMQ_VHOST: /leyou142
+  ES_CLUSTER_NAME: elasticsearch
+  ES_NODES: elasticsearch:9300
+  SEATA_GROUP: my_test_tx_group
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: leyou-secret
+  namespace: leyou
+type: Opaque
+stringData:
+  mysql-root-password: replace-with-mysql-root-password
+  rabbitmq-username: replace-with-rabbitmq-username
+  rabbitmq-password: replace-with-rabbitmq-password
+  rsa-key: |
+    replace-with-private-key-when-using-auth-service
+  rsa-key.pub: |
+    replace-with-public-key

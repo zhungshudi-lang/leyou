@@ -1,0 +1,20 @@
+server:
+  port: 8088
+spring:
+  application:
+    name: cart-service
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+  redis:
+    host: 127.0.0.1
+
+ly:
+  jwt:
+    pubKeyPath: /Users/shudizhung/学习资料/乐优商城预习资料/day18、分布式锁/01.代码/leyou/.runtime/rsa-key/rsa-key.pub # 公钥地址
+    cookie:
+      cookieName: LY_TOKEN # cookie名称
+    app:
+      serviceName: cart-service
+      secret: cart-service
